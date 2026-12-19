@@ -1,6 +1,6 @@
 # LogWeave
 
-[![Tests](https://img.shields.io/badge/tests-28%20passed-2ea44f)](tests/)
+[中文说明](README.zh-CN.md) · [Examples](examples/) · [Test suite](tests/)
 
 LogWeave is a dependency-free Python CLI and library for turning mixed service logs into a reproducible incident timeline. It reads plain text, JSON Lines, gzip files, and stdin. It understands multiline stack traces, normalizes ISO-8601 timestamps to UTC, corrects known clock skew, and performs a stable k-way merge without loading every file into memory.
 
@@ -14,17 +14,17 @@ Requires Python 3.11 or newer. No runtime dependencies are installed.
 
 ```powershell
 python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install .
 
 # Slice one source; --to is exclusive.
-logweave worker.log --from 2026-02-01T08:00:00Z --to 2026-02-01T08:05:00Z --level ERROR,WARN
+logweave examples/worker.txt --from 2026-02-01T08:00:00Z --to 2026-02-01T08:05:00Z --level ERROR,WARN
 
 # Merge sorted sources after correcting input 2 by -125 ms.
-logweave --merge api.log queue.jsonl.gz --shift-ms 2=-125 --format timeline
+logweave --merge examples/worker.txt examples/queue.jsonl --shift-ms 2=-125 --format timeline
 
 # Emit machine-readable records for a follow-up tool.
-Get-Content .\\api.log | logweave --format jsonl --grep 'request-42'
+Get-Content .\examples\worker.txt | logweave --format jsonl --grep 'A17'
 ```
 
 A file with the `.gz` suffix is decompressed as a stream. `-` means stdin. Text timestamps without an offset are interpreted as UTC, which makes the same command produce the same result on every machine.
