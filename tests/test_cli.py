@@ -19,14 +19,26 @@ def invoke(*args, stdin=""):
 class CliTests(unittest.TestCase):
     def test_redact_changes_only_emitted_content(self):
         code, stdout, stderr = invoke(
-            "--format", "jsonl", "--redact", "secret=[REDACTED]", "-",
+            "--format", "jsonl", "--redact", "secret=[^ ]+=>[REDACTED]", "-",
             stdin='2026-01-01T00:00:00Z INFO secret=abc\n',
         )
         self.assertEqual((code, stderr), (0, ""))
         row = json.loads(stdout)
-        self.assertIn("[REDACTED]", row["message"])
-        self.assertIn("[REDACTED]", row["raw"])
+        self.assertIn("INFO [REDACTED]", row["message"])
+        self.assertNotIn("abc", row["message"])
+        self.assertNotIn("abc", row["raw"])
         self.assertEqual(row["time"], "2026-01-01T00:00:00Z")
+
+    def test_redact_supports_equal_signs_in_pattern_and_all_text_formats(self):
+        for fmt in ("text", "timeline"):
+            with self.subTest(fmt=fmt):
+                code, stdout, stderr = invoke(
+                    "--format", fmt, "--redact", "token=[^ ]+=>[hidden]", "-",
+                    stdin="2026-01-01T00:00:00Z INFO token=abc123\n",
+                )
+                self.assertEqual((code, stderr), (0, ""))
+                self.assertIn("[hidden]", stdout)
+                self.assertNotIn("abc123", stdout)
 
     def test_redact_requires_a_pattern_and_rejects_bad_regex(self):
         for value in ("secret", "[=x"):

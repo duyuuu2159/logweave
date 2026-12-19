@@ -102,9 +102,15 @@ def _source(
 def _redactors(values: list[str]) -> list[tuple[re.Pattern[str], str]]:
     result = []
     for value in values:
-        pattern, separator, replacement = value.partition("=")
+        # `=>` separates regexes that themselves contain `=` (common for
+        # key=value secrets); the original `=` form stays backward-compatible.
+        if "=>" in value:
+            pattern, replacement = value.split("=>", 1)
+            separator = True
+        else:
+            pattern, separator, replacement = value.partition("=")
         if not separator or not pattern:
-            raise LogError("--redact expects REGEX=REPLACEMENT")
+            raise LogError("--redact expects REGEX=REPLACEMENT or REGEX=>REPLACEMENT")
         try:
             compiled = re.compile(pattern)
         except re.error as exc:

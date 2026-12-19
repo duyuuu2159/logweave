@@ -25,6 +25,9 @@ logweave --merge examples/worker.txt examples/queue.jsonl --shift-ms 2=-125 --fo
 
 # Emit machine-readable records for a follow-up tool.
 Get-Content .\examples\worker.txt | logweave --format jsonl --grep 'A17'
+
+# Redact a complete key=value token before sharing output.
+logweave service.log --redact 'secret=[^ ]+=>[REDACTED]' --format jsonl
 ```
 
 A file with the `.gz` suffix is decompressed as a stream. `-` means stdin. Text timestamps without an offset are interpreted as UTC, which makes the same command produce the same result on every machine.
@@ -43,6 +46,10 @@ Plain records start with an ISO-8601 timestamp, optionally wrapped in brackets a
 - `--merge` validates that every source is sorted and fails with the source and line that violate ordering. `--drop-untimed` can skip records without timestamps.
 - The original `raw` field is retained in JSONL output; `--format text` writes it back as text.
 - No shell commands, network calls, or project code are executed by LogWeave.
+- Redaction rules are opt-in and repeatable. Use `REGEX=>REPLACEMENT` when the regex
+  itself contains `=` (for example, `secret=[^ ]+=>[REDACTED]`); the original
+  `REGEX=REPLACEMENT` form remains supported. Redaction changes emitted message/raw
+  text only; it does not rewrite source files or structured time/source/line metadata.
 
 ## Library API
 
