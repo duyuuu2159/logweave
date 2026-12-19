@@ -35,6 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--to", dest="end", metavar="TIME", help="exclusive end (ISO)")
     parser.add_argument("--level", action="append", default=[], help="comma-list; repeatable")
     parser.add_argument("--grep", metavar="REGEX", help="match message or raw event")
+    parser.add_argument(
+        "--redact", action="append", default=[], metavar="REGEX=REPLACEMENT",
+        help="replace matching text only in emitted message/raw fields; repeatable",
+    )
     parser.add_argument("--format", choices=["text", "jsonl", "timeline"], default="text")
     parser.add_argument("--summary", action="store_true", help="write output counts to stderr")
     group = parser.add_mutually_exclusive_group()
@@ -95,13 +99,37 @@ def _source(
                 yield event
 
 
-def _format(event: Event, mode: str) -> str:
+def _redactors(values: list[str]) -> list[tuple[re.Pattern[str], str]]:
+    result = []
+    for value in values:
+        pattern, separator, replacement = value.partition("=")
+        if not separator or not pattern:
+            raise LogError("--redact expects REGEX=REPLACEMENT")
+        try:
+            compiled = re.compile(pattern)
+        except re.error as exc:
+            raise LogError(f"--redact: invalid regex: {exc}") from exc
+        result.append((compiled, replacement))
+    return result
+
+
+def _redact(value: str, redactors: list[tuple[re.Pattern[str], str]]) -> str:
+    for pattern, replacement in redactors:
+        value = pattern.sub(replacement, value)
+    return value
+
+
+def _format(event: Event, mode: str, redactors: list[tuple[re.Pattern[str], str]]) -> str:
+    message = _redact(event.message, redactors)
+    raw = _redact(event.raw, redactors)
     if mode == "jsonl":
-        return json.dumps(event.as_dict(), ensure_ascii=True, separators=(",", ":"))
+        value = event.as_dict()
+        value["message"], value["raw"] = message, raw
+        return json.dumps(value, ensure_ascii=True, separators=(",", ":"))
     if mode == "timeline":
         time = event.as_dict()["time"] or "?"
-        return f"{time} {event.source}:{event.line} | {event.message}"
-    return event.raw
+        return f"{time} {event.source}:{event.line} | {message}"
+    return raw
 
 
 def run(args: argparse.Namespace) -> None:
@@ -122,6 +150,7 @@ def run(args: argparse.Namespace) -> None:
     if "" in levels:
         raise LogError("--level cannot contain an empty name")
     pattern = re.compile(args.grep) if args.grep is not None else None
+    redactors = _redactors(args.redact)
     corrections = _corrections(args.shift_ms, len(inputs))
     count = timed = 0
     with ExitStack() as opened:
@@ -136,7 +165,7 @@ def run(args: argparse.Namespace) -> None:
             include_untimed=args.include_untimed,
         )
         for event in islice(selected, args.limit):
-            print(_format(event, args.format))
+            print(_format(event, args.format, redactors))
             count += 1
             timed += event.time is not None
     if args.summary:
@@ -157,3 +186,4 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (OSError, ValueError, re.error, OverflowError) as exc:
         print(f"logweave: {exc}", file=sys.stderr)
         return 2
+

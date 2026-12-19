@@ -17,6 +17,23 @@ def invoke(*args, stdin=""):
 
 
 class CliTests(unittest.TestCase):
+    def test_redact_changes_only_emitted_content(self):
+        code, stdout, stderr = invoke(
+            "--format", "jsonl", "--redact", "secret=[REDACTED]", "-",
+            stdin='2026-01-01T00:00:00Z INFO secret=abc\n',
+        )
+        self.assertEqual((code, stderr), (0, ""))
+        row = json.loads(stdout)
+        self.assertIn("[REDACTED]", row["message"])
+        self.assertIn("[REDACTED]", row["raw"])
+        self.assertEqual(row["time"], "2026-01-01T00:00:00Z")
+
+    def test_redact_requires_a_pattern_and_rejects_bad_regex(self):
+        for value in ("secret", "[=x"):
+            code, stdout, stderr = invoke("--redact", value, "-", stdin="x\n")
+            self.assertEqual((code, stdout), (2, ""))
+            self.assertIn("redact", stderr)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
