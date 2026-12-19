@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logweave-cli"
+version = "0.1.0"
+description = "Clock-corrected streaming timelines from text, JSONL and gzip logs"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "LogWeave contributors" }]
+dependencies = []
+keywords = ["logs", "timeline", "jsonl", "streaming", "cli"]
+classifiers = [
+  "Environment :: Console",
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: System :: Logging",
+]
+
+[project.scripts]
+logweave = "logweave.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
