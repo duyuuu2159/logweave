@@ -20,7 +20,7 @@ python -m venv .venv
 - `--from` 包含起点，`--to` 不含终点。`--level ERROR,WARN` 可与 `--grep A17` 一起使用。正则表达式请使用自己信任的模式。
 - `--merge` 假定每一路已排序，按输入编号稳定打破相同时间的平局。遇到逆序会报错；输出是流式的，错误前可能已有部分输出。
 - 默认把没有新时间戳的后续行视为堆栈续行；`--no-multiline` 改成每物理行一个事件。`--drop-untimed` 可以丢弃没有时间的记录。
-- `--format jsonl` 保留 `raw` 文件原文，**不脱敏**。分享前请检查内容。`--summary` 把统计写到标准错误。
+- 默认情况下 `--format jsonl` 保留 `raw` 文件原文，**不脱敏**；启用 `--redact` 时只处理输出副本，源文件不变。分享前请检查内容。`--summary` 把统计写到标准错误。
 - 可重复使用 `--redact REGEX=REPLACEMENT` 在输出时脱敏；若正则本身含 `=`，使用
   `REGEX=>REPLACEMENT`，例如 `--redact 'secret=[^ ]+=>[REDACTED]'` 可替换整个键值片段。
   只修改输出的正文/raw 文本，不改源文件或时间、来源、行号等元数据。

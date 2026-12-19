@@ -44,7 +44,8 @@ Plain records start with an ISO-8601 timestamp, optionally wrapped in brackets a
 - `--max-chars` (2,000,000 by default) rejects oversized physical lines and logical multiline records.
 - Files are opened as UTF-8 with replacement for malformed bytes; gzip decompression errors are reported as a concise CLI error.
 - `--merge` validates that every source is sorted and fails with the source and line that violate ordering. `--drop-untimed` can skip records without timestamps.
-- The original `raw` field is retained in JSONL output; `--format text` writes it back as text.
+- By default, JSONL preserves the original `raw` field and text output writes it back as text.
+  With `--redact`, only emitted copies are transformed; source files stay untouched.
 - No shell commands, network calls, or project code are executed by LogWeave.
 - Redaction rules are opt-in and repeatable. Use `REGEX=>REPLACEMENT` when the regex
   itself contains `=` (for example, `secret=[^ ]+=>[REDACTED]`); the original
