@@ -1,0 +1,76 @@
+# LogWeave
+
+[中文说明](README.zh-CN.md) · [Examples](examples/) · [Test suite](tests/)
+
+LogWeave is a dependency-free Python CLI and library for turning mixed service logs into a reproducible incident timeline. It reads plain text, JSON Lines, gzip files, and stdin. It understands multiline stack traces, normalizes ISO-8601 timestamps to UTC, corrects known clock skew, and performs a stable k-way merge without loading every file into memory.
+
+## Why it exists
+
+Incident logs often disagree by a few hundred milliseconds. Grepping each file independently can hide the real order of events. LogWeave keeps original records intact while adding a normalized timeline view, so an investigation can be repeated in a shell, a script, or a test.
+
+## Quick start
+
+Requires Python 3.11 or newer. No runtime dependencies are installed.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install .
+
+# Slice one source; --to is exclusive.
+logweave examples/worker.txt --from 2026-02-01T08:00:00Z --to 2026-02-01T08:05:00Z --level ERROR,WARN
+
+# Merge sorted sources after correcting input 2 by -125 ms.
+logweave --merge examples/worker.txt examples/queue.jsonl --shift-ms 2=-125 --format timeline
+
+# Emit machine-readable records for a follow-up tool.
+Get-Content .\examples\worker.txt | logweave --format jsonl --grep 'A17'
+```
+
+A file with the `.gz` suffix is decompressed as a stream. `-` means stdin. Text timestamps without an offset are interpreted as UTC, which makes the same command produce the same result on every machine.
+
+## Input formats
+
+JSON Lines records may use `timestamp`, `time`, `ts`, or `@timestamp`; levels may use `level`, `severity`, or `log_level`; messages may use `message`, `msg`, or `text`.
+
+Plain records start with an ISO-8601 timestamp, optionally wrapped in brackets and followed by a level. Lines without a new timestamp continue the preceding record, preserving stack traces. Use `--no-multiline` when every physical line is independent.
+
+## Safety and resource behavior
+
+- Inputs are consumed lazily. A merge holds one look-ahead record per source.
+- `--max-chars` (2,000,000 by default) rejects oversized physical lines and logical multiline records.
+- Files are opened as UTF-8 with replacement for malformed bytes; gzip decompression errors are reported as a concise CLI error.
+- `--merge` validates that every source is sorted and fails with the source and line that violate ordering. `--drop-untimed` can skip records without timestamps.
+- The original `raw` field is retained in JSONL output; `--format text` writes it back as text.
+- No shell commands, network calls, or project code are executed by LogWeave.
+
+## Library API
+
+```python
+import re
+from logweave import events, merge, parse_time, select, shift
+
+left = events(open("api.log", encoding="utf-8"), "api.log")
+right = shift(events(open("queue.log", encoding="utf-8"), "queue.log"), -125)
+window = select(
+    merge(left, right, drop_untimed=True),
+    start=parse_time("2026-02-01T08:00:00Z"),
+    end=parse_time("2026-02-01T08:05:00Z"),
+    levels=["ERROR", "WARN"],
+    pattern=re.compile(r"request-42"),
+)
+for event in window:
+    print(event.time, event.message)
+```
+
+The library exposes `Event`, `events`, `shift`, `merge`, `select`, and `parse_time`. `Event.raw` is never rewritten by clock correction; only the normalized `time` and `shift_ms` fields change.
+
+## Development
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -v
+python -m pip wheel --no-deps --no-build-isolation . --wheel-dir dist
+```
+
+The project uses only the Python standard library at runtime and is licensed under the MIT license.
