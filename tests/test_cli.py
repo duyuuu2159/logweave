@@ -34,6 +34,18 @@ class CliTests(unittest.TestCase):
             "source": "<stdin>", "line": 1, "end_line": 2, "shift_ms": 0, "raw": line.rstrip(),
         })
 
+    def test_markdown_output_is_safe_for_tables_and_multiline_records(self):
+        code, out, err = invoke(
+            "--format", "markdown",
+            stdin="2026-01-01T00:00:00Z INFO a|b\n  <trace>\n",
+        )
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, (
+            "| time (UTC) | level | source | shift (ms) | message |\n"
+            "| --- | --- | --- | ---: | --- |\n"
+            "| 2026-01-01T00:00:00Z | INFO | &lt;stdin&gt;:1-2 | 0 | INFO a\\|b<br>  &lt;trace&gt; |\n"
+        ))
+
     def test_mixed_gzip_file_stdin_and_filters(self):
         file = self.home / "logs.GZ"
         with gzip.open(file, "wt", encoding="utf-8") as stream:

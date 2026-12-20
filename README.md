@@ -25,6 +25,9 @@ logweave --merge examples/worker.txt examples/queue.jsonl --shift-ms 2=-125 --fo
 
 # Emit machine-readable records for a follow-up tool.
 Get-Content .\examples\worker.txt | logweave --format jsonl --grep 'A17'
+
+# A review-friendly table for a ticket or incident note.
+logweave --merge examples/worker.txt examples/queue.jsonl --shift-ms 2=-125 --format markdown
 ```
 
 A file with the `.gz` suffix is decompressed as a stream. `-` means stdin. Text timestamps without an offset are interpreted as UTC, which makes the same command produce the same result on every machine.
@@ -42,6 +45,7 @@ Plain records start with an ISO-8601 timestamp, optionally wrapped in brackets a
 - Files are opened as UTF-8 with replacement for malformed bytes; gzip decompression errors are reported as a concise CLI error.
 - `--merge` validates that every source is sorted and fails with the source and line that violate ordering. `--drop-untimed` can skip records without timestamps.
 - The original `raw` field is retained in JSONL output; `--format text` writes it back as text.
+- `--format markdown` writes a streaming table with UTC time, level, source/line, applied shift and an escaped message. Newlines become `<br>` and pipe characters are escaped so the result can be pasted into an issue or incident note.
 - No shell commands, network calls, or project code are executed by LogWeave.
 
 ## Library API

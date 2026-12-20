@@ -35,7 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--to", dest="end", metavar="TIME", help="exclusive end (ISO)")
     parser.add_argument("--level", action="append", default=[], help="comma-list; repeatable")
     parser.add_argument("--grep", metavar="REGEX", help="match message or raw event")
-    parser.add_argument("--format", choices=["text", "jsonl", "timeline"], default="text")
+    parser.add_argument("--format", choices=["text", "jsonl", "timeline", "markdown"], default="text")
     parser.add_argument("--summary", action="store_true", help="write output counts to stderr")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--include-untimed", action="store_true", help="retain untimed rows in slices")
@@ -101,6 +101,20 @@ def _format(event: Event, mode: str) -> str:
     if mode == "timeline":
         time = event.as_dict()["time"] or "?"
         return f"{time} {event.source}:{event.line} | {event.message}"
+    if mode == "markdown":
+        data = event.as_dict()
+        def cell(value: object) -> str:
+            text = str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            text = text.replace("\\", "\\\\").replace("|", "\\|").replace("\r", "")
+            return text.replace("\n", "<br>")
+        stamp = data["time"] or "?"
+        source = f"{data['source']}:{data['line']}"
+        if data["end_line"] != data["line"]:
+            source += f"-{data['end_line']}"
+        return "| " + " | ".join((
+            cell(stamp), cell(data["level"] or ""), cell(source),
+            cell(data["shift_ms"]), cell(data["message"]),
+        )) + " |"
     return event.raw
 
 
@@ -135,6 +149,9 @@ def run(args: argparse.Namespace) -> None:
             combined, start=start, end=end, levels=levels, pattern=pattern,
             include_untimed=args.include_untimed,
         )
+        if args.format == "markdown":
+            print("| time (UTC) | level | source | shift (ms) | message |")
+            print("| --- | --- | --- | ---: | --- |")
         for event in islice(selected, args.limit):
             print(_format(event, args.format))
             count += 1
