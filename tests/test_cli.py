@@ -1,6 +1,9 @@
 import gzip
 import io
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import chdir
@@ -103,6 +106,17 @@ class CliTests(unittest.TestCase):
                 self.assertIn("时钟偏差", out.getvalue())
                 self.assertIn("校正", out.getvalue())
                 self.assertIn("标准错误", out.getvalue())
+
+    def test_interleaved_chinese_help_on_legacy_console(self):
+        proc = subprocess.run(
+            [sys.executable, "-m", "logweave", "one.txt", "--lang", "zh-CN", "two.txt", "--help"],
+            capture_output=True, timeout=20, env={**os.environ, "PYTHONIOENCODING": "cp1252"},
+        )
+        self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+        help_text = proc.stdout.decode("utf-8")
+        self.assertTrue(help_text.startswith("用法：logweave "))
+        self.assertIn("--redact", help_text)
+        self.assertIn("--shift-ms", help_text)
 
     def test_chinese_markdown_example_matches_published_table(self):
         root = Path(__file__).resolve().parents[1]

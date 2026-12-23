@@ -117,6 +117,10 @@ def build_parser(lang: str = "en") -> argparse.ArgumentParser:
         help=f"每行及每条事件的字符上限（默认 {DEFAULT_MAX_CHARS}）" if zh
         else f"reject larger records (default {DEFAULT_MAX_CHARS} characters)",
     )
+    if zh:
+        # Python 3.11's intermixed parser strips exactly seven characters
+        # ("usage: ") when inferring usage. Our prefix is only three.
+        parser.usage = parser.format_usage().removeprefix("用法：").rstrip()
     return parser
 
 
@@ -299,6 +303,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     language = argparse.ArgumentParser(prog="logweave", add_help=False, allow_abbrev=False)
     language.add_argument("--lang", default="en")
     settings, _ = language.parse_known_args(argv)
+    if settings.lang == "zh-CN":
+        for stream in (sys.stdout, sys.stderr):
+            if getattr(stream, "encoding", None) and hasattr(stream, "reconfigure"):
+                try:
+                    "用法：".encode(stream.encoding)
+                except UnicodeEncodeError:
+                    stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     args = build_parser("zh-CN" if settings.lang == "zh-CN" else "en").parse_intermixed_args(argv)
     try:
         run(args)
