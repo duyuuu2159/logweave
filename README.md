@@ -10,7 +10,7 @@ Incident logs often disagree by a few hundred milliseconds. Grepping each file i
 
 ## Quick start
 
-Requires Python 3.11 or newer. No runtime dependencies are installed.
+Requires Python 3.11 or newer. No runtime dependencies are installed. Use `--lang zh-CN` for Simplified Chinese help, Markdown headers and summaries. The default is `en`; neither option translates records or changes the JSONL schema.
 
 ```powershell
 python -m venv .venv
@@ -25,6 +25,9 @@ logweave --merge examples/worker.txt examples/queue.jsonl --shift-ms 2=-125 --fo
 
 # Emit machine-readable records for a follow-up tool.
 Get-Content .\examples\worker.txt | logweave --format jsonl --grep 'A17'
+
+# A review-friendly table for a ticket or incident note.
+logweave --merge examples/worker.txt examples/queue.jsonl --shift-ms 2=-125 --format markdown
 
 # Redact a complete key=value token before sharing output.
 logweave service.log --redact 'secret=[^ ]+=>[REDACTED]' --format jsonl
@@ -42,15 +45,16 @@ Plain records start with an ISO-8601 timestamp, optionally wrapped in brackets a
 
 - Inputs are consumed lazily. A merge holds one look-ahead record per source.
 - `--max-chars` (2,000,000 by default) rejects oversized physical lines and logical multiline records.
-- Files are opened as UTF-8 with replacement for malformed bytes; gzip decompression errors are reported as a concise CLI error.
+- Files are read as strict UTF-8 with an optional BOM. Malformed input bytes and gzip decompression failures are reported as CLI errors (exit 2).
 - `--merge` validates that every source is sorted and fails with the source and line that violate ordering. `--drop-untimed` can skip records without timestamps.
 - By default, JSONL preserves the original `raw` field and text output writes it back as text.
   With `--redact`, only emitted copies are transformed; source files stay untouched.
-- No shell commands, network calls, or project code are executed by LogWeave.
 - Redaction rules are opt-in and repeatable. Use `REGEX=>REPLACEMENT` when the regex
-  itself contains `=` (for example, `secret=[^ ]+=>[REDACTED]`); the original
-  `REGEX=REPLACEMENT` form remains supported. Redaction changes emitted message/raw
-  text only; it does not rewrite source files or structured time/source/line metadata.
+  itself contains `=`; the original `REGEX=REPLACEMENT` form remains supported.
+  All four formats redact message/raw text after filtering, before formatting. Time,
+  source and line metadata stay visible, so check file names before sharing.
+- `--format markdown` writes a streaming table with UTC time, level, source/line, applied shift and an escaped message. Newlines become `<br>` and pipe characters are escaped so the result can be pasted into an issue or incident note.
+- No shell commands, network calls, or project code are executed by LogWeave.
 
 ## Library API
 
