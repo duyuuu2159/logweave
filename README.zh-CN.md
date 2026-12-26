@@ -1,3 +1,5 @@
+> **维护地址已变更。** [查看新版源码和文档](https://github.com/duyuuu2159/opensource-lab/blob/main/kits/logweave/README.zh-CN.md) · 本仓库保留原有版本与提交记录。
+
 # LogWeave · 多源日志对时
 
 [English](README.md) · [样例数据](examples/) · [测试](tests/)

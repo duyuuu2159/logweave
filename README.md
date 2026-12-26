@@ -1,3 +1,5 @@
+> **Development has moved.** [Open the maintained project](https://github.com/duyuuu2159/opensource-lab/tree/main/kits/logweave). This repository preserves the original versions and history.
+
 # LogWeave
 
 [中文说明](README.zh-CN.md) · [Examples](examples/) · [Test suite](tests/)
